@@ -1,23 +1,23 @@
-# Stage 1: Build JAR with Gradle wrapper
-FROM eclipse-temurin:17-jdk-alpine AS build
+# Stage 1: Build JAR with Gradle + JDK 17
+FROM gradle:8.10.2-jdk17-alpine AS build
 WORKDIR /workspace
 
-COPY gradlew settings.gradle build.gradle ./
+COPY settings.gradle build.gradle ./
 COPY gradle ./gradle
-RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
-RUN ./gradlew dependencies --no-daemon || true
-
 COPY src ./src
-RUN ./gradlew bootJar --no-daemon -x test
+RUN gradle bootJar --no-daemon -x test
 
-# Stage 2: Minimal runtime image
+# Stage 2: Minimal JRE 17 runtime image (< 300 MB) running as non-root user "shop"
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S app && adduser -S app -G app
-COPY --from=build --chown=app:app /workspace/build/libs/shoplite.jar /app/shoplite.jar
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
 
-USER app
+RUN addgroup -S shop && adduser -S shop -G shop
+COPY --from=build --chown=shop:shop /workspace/build/libs/shoplite.jar /app/shoplite.jar
+
+USER shop
 EXPOSE 8080
 
 ENTRYPOINT ["java", "-jar", "/app/shoplite.jar"]

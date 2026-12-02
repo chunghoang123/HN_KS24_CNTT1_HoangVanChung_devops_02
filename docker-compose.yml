@@ -3,13 +3,15 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME:-shoplite}
-      POSTGRES_USER: ${DB_USER:-shoplite}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - shoplite-db:/var/lib/postgresql/data
+    networks:
+      - shoplite-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-shoplite} -d ${DB_NAME:-shoplite}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -18,17 +20,22 @@ services:
     build: ./app
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-8088}:8080"
+      - "${WEB_PORT}:8080"
     environment:
       DB_HOST: db
       DB_PORT: 5432
-      DB_NAME: ${DB_NAME:-shoplite}
-      DB_USER: ${DB_USER:-shoplite}
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
-      APP_VERSION: ${APP_VERSION:-1.0.0}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - shoplite-net
 
 volumes:
   shoplite-db:
+
+networks:
+  shoplite-net:
+    driver: bridge
